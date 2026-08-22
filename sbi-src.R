@@ -3,7 +3,7 @@
 #' Package: sbi
 #' Type: Package
 #' Title: R package for the course Statistical Bioinformatics at the University of Potsdam
-#' Version: 0.8.0
+#' Version: 0.8.1
 #' Date: 2026-08-17
 #' Author: Detlef Groth
 #' Authors@R:c(
@@ -56,6 +56,8 @@
 #' COPYRIGHT HOLDER: Detlef Groth
 
 #' FILE: sbi/NEWS
+#' 2026-08-2X: version 0.8.1
+#'    - fix in function sbi$es_plot for colors and adding manual ylim declaration
 #' 2026-08-17: version 0.8.0
 #'    - function sbi_moranI for network clustering detection
 #'    - function es_plot for barplot of effect size values
@@ -3032,47 +3034,58 @@ sbi_drop_na = sbi$drop_na
 #' \description{
 #' Displays barplot for a vector of effect siue measures with grid lines for cohen's rule of thumb.
 #' }
-#' \usage{sbi_es_plot(x,names=NULL, sort=TRUE, col="spectral", ...)}
+#' \usage{sbi_es_plot(x,names=NULL, sort=TRUE, col="spectral", ylim=NULL, ...)}
 #' \arguments{
 #'  \item{x}{vector of effect size values, usually between -1 and 1}
 #'  \item{names}{optional namaes argument, if not given x should have names}
 #'  \item{sort}{should the values being sorted, default: TRUE}
 #'  \item{col}{either a single color name like spectral, salmon or two color
-#'          names o a list of 10 colors, default: 'spectral'}
+#'          names or a list of 10 colors, default: 'spectral'}
+#'  \item{ylim}{limits for the y-axis, if not given calculated based on the data}
 #'  \item{\ldots}{arguments delegated to the plot function}
 #' }
 #' \examples{
 #' x=c(-0.3,0.2,0.6,0.2,0.1,0.02)
 #' names(x)=LETTERS[1:6]
 #' sbi$es_plot(x,xlab="Variable",ylab="Effect Size - Cohen's w")
+#' sbi$es_plot(x,col=c(4,2),xlab="Variable",ylab="Effect Size - Cohen's w")
 #' }
 #' \seealso{\link[sbi:sbi-package]{sbi-package}}
 #' FILE: sbi/R/es_plot.R
 
-sbi$es_plot <- function (x, names = NULL, sort = TRUE, col = "spectral", ...) {
+sbi$es_plot <- function (x, names = NULL, sort = TRUE, col = "spectral", ylim=NULL,...) {
+    
     if (col[1] == "spectral") {
-        col = rev(hcl.colors(12, "Spectral")[2:11])
+        cols = rev(hcl.colors(12, "Spectral")[2:11])
+    } else if (length(col) == 1) {
+        cols = rep(col, 10)
+    } else if (length(col) == 2) {
+        cols = c(rep(col[1], 5), rep(col[2], 5))
+    } else if (length(col)== 10) {
+        cols=col
+    } else {
+        stop("Error: Wrong color definition! Must be either 'spectral' or a list of one, two or ten colors!")
     }
     yl = max(abs(x)) * 1.1
-    if (any(x < 0) & any(x > 0)) {
-        ylim = c(-yl, yl)
-    }
-    else if (any(x > 0)) {
-        ylim = c(0, yl)
-    }
-    else {
-        ylim = c(-yl, yl)
-    }
-    if (length(col) == 1) {
-        cols = rep(col, 10)
-    }
-    if (length(col) == 2) {
-        cols = c(rep(col[1], 5), rep(col[2], 5))
+    if (missing(ylim)) {
+        if (any(x < 0) & any(x > 0)) {
+            ylim = c(-yl, yl)
+        }
+        else if (any(x > 0)) {
+            ylim = c(0, yl)
+        }
+        else {
+            ylim = c(-yl, yl)
+        }
     }
     plot(1, type = "n", xlim = c(0.5, length(x) + 0.5), ylim = ylim, 
-        axes = FALSE, ...)
-    abline(h = c(-0.5, -0.3, -0.1, 0, 0.1, 0.3, 0.5), lwd = 0.8, 
-        lty = 3)
+         axes = FALSE, ...)
+    if (max(ylim)<1.2) {
+        abline(h = c(-0.5, -0.3, -0.1, 0, 0.1, 0.3, 0.5), lwd = 0.8, 
+               lty = 3)
+    } else {
+        grid()
+    }
     box()
     if (is.null(names(x)) & !is.null(names)) {
         names(x) = names
@@ -3080,12 +3093,15 @@ sbi$es_plot <- function (x, names = NULL, sort = TRUE, col = "spectral", ...) {
     if (sort) {
         x = sort(x)
     }
-    cols = col[as.numeric(cut(x, breaks = seq(-1, 1, by = 0.2)))]
+    col = cols[as.numeric(cut(x, breaks = seq(-1, 1, by = 0.2),include.lowest=TRUE))]
+    col[ which(x < -1)]=cols[1]
+    col[ which(x >  1)]=cols[10]
+    print(col)
     axis(1, labels = names(x), at = 1:length(x))
     axis(2)
     for (i in 1:length(x)) {
-        col = cols[i]
-        rect(i - 0.45, 0, i + 0.45, x[i], col = col)
+        ccol = col[i]
+        rect(i - 0.45, 0, i + 0.45, x[i], col = ccol)
     }
 }
 

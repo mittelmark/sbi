@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-22.04
     
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Process and Create Package Structure
         run: |
             sudo apt install r-cran-knitr graphviz imagemagick 
@@ -34,7 +34,7 @@ jobs:
             echo "VRS=$VRS" >> $GITHUB_ENV
   
       - name: Upload Package Release files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with: 
           name: sbi_${{ env.VRS }}.tar.gz
           path: sbi_${{ env.VRS }}.tar.gz
