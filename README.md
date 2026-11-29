@@ -47,7 +47,7 @@ Or you install the latest release as a normal package:
 
 ```
 $ R
-> install.packages("https://github.com/mittelmark/sbi/releases/download/v0.8.0/sbi_0.8.0.tar.gz",repos=NULL)
+> install.packages("https://github.com/mittelmark/sbi/releases/download/v0.8.1/sbi_0.8.1.tar.gz",repos=NULL)
 > library(sbi)
 > ls(sbi)
 > vignette("sbi-examples")
@@ -56,8 +56,8 @@ $ R
 Or you install the latest release from a Unix Terminal like this:
 
 ```
-wget https://github.com/mittelmark/sbi/releases/download/v0.8.0/sbi_0.8.0.tar.gz
-R CMD INSTALL --library=~/R sbi_0.8.0.tar.gz
+wget https://github.com/mittelmark/sbi/releases/download/v0.8.1/sbi_0.8.1.tar.gz
+R CMD INSTALL --library=~/R sbi_0.8.1.tar.gz
 ```
 
 Installation as a package has the advantage  that you have the  documentation
@@ -79,8 +79,8 @@ wget -O sbi-src.R https://github.com/mittelmark/sbi/raw/main/sbi-src.R
 Rscript sbi-src.R --process    sbi-src.R         # extract all files
 Rscript sbi-src.R --vignettex  sbi-src.R         # extract examples as vignette
 Rscript sbi-src.R --build      sbi               # build package tar-gz file
-Rscript sbi-src.R --check      sbi_0.8.0.tar.gz  # check package tar-gz file
-Rscript sbi-src.R --install    sbi_0.8.0.tar.gz  # install from local tar-gz file
+Rscript sbi-src.R --check      sbi_0.8.1.tar.gz  # check package tar-gz file
+Rscript sbi-src.R --install    sbi_0.8.1.tar.gz  # install from local tar-gz file
 ```
 
 
@@ -91,6 +91,10 @@ The   single   file  R   package   approach   is   described   in  the
 
 ## Changes
 
+- 2026-11-29: version 0.8.1
+   - fix in function `sbi$es_plot` for colors and adding manual ylim declaration
+   - adding plasma color palette to pastel function to create red-green blind aware colors
+   - adding mode 'softer' and 'darker' to pastel function
 - 2026-08-17: version 0.8.0
     - function sbi_moranI for network clustering detection
     - function es_plot for barplot of effect size values

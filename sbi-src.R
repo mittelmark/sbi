@@ -4,7 +4,7 @@
 #' Type: Package
 #' Title: R package for the course Statistical Bioinformatics at the University of Potsdam
 #' Version: 0.8.1
-#' Date: 2026-08-17
+#' Date: 2026-11-29
 #' Author: Detlef Groth
 #' Authors@R:c(
 #'   person("Detlef","Groth", role=c("aut", "cre"),
@@ -56,8 +56,9 @@
 #' COPYRIGHT HOLDER: Detlef Groth
 
 #' FILE: sbi/NEWS
-#' 2026-08-2X: version 0.8.1
+#' 2026-11-2X: version 0.8.1
 #'    - fix in function sbi$es_plot for colors and adding manual ylim declaration
+#'    - adding plasma color palette to pastel function to create red-green blind aware colors
 #' 2026-08-17: version 0.8.0
 #'    - function sbi_moranI for network clustering detection
 #'    - function es_plot for barplot of effect size values
@@ -6079,18 +6080,23 @@ sbi_pca_varplot = sbi$pca_varplot
 #' \name{sbi$pastel}
 #' \alias{sbi$pastel}
 #' \alias{sbi_pastel}
-#' \title{Create up to 20 pastel colors}
+#' \title{Create up to 20 colors}
 #' \description{Create a vector of pastel colors.}
-#' \usage{sbi_pastel(n,palette="pastel")}
+#' \usage{sbi_pastel(n,palette="pastel",mode=NULL,amount=0.12,...)}
 #' \arguments{
 #'   \item{n}{Number of colors requested, must be between 1 and 20.}
-#'   \item{palette}{he color palette to be used, can be 'pastel'
-#'    or 'spectral', default: 'pastel'.}
+#'   \item{palette}{the color palette to be used, can be 'pastel','plasma',
+#'    or 'spectral', other palettes are forwarded to the hcl.colors function, default: 'pastel'.}
+#'   \item{mode}{should the palette be 'softer' or 'darker', if not given uses the standard palette, default: NULL}
+#'   \item{amount}{how much sfter or darker the palette should be, only used if mode is given, default:0.12}
+#'   \item{\dots}{arguments delegated to the hcl.colors function}
 #' }
 #' \details{
-#' This function generates a sequence of up to 20 pastel or soft spectral colors.
+#' This function generates a sequence of up to 20 pastel, blue/orange/magenta (plasma) - red green safe,
+#' or soft spectral colors. Other palettes just use  the default hcl.colors function.
 #' The spectral palette might be used to show high(red), 
-#' medium(yellish, greenish) or low (bluish) values.
+#' medium(yellish, greenish) or low (bluish) values. The 'plasma' palette is
+#' especially suitable for people with red/green blindness.
 #' }
 #' \value{A vector of n soft colors.}
 #' \examples{
@@ -6098,44 +6104,76 @@ sbi_pca_varplot = sbi$pca_varplot
 #' par(mai=c(0.2,0.2,0.2,0.1))
 #' plot(1:20, col=sbi$pastel(20), cex=3, pch=15)
 #' barplot(rep(3,12), col=sbi$pastel(12,palette="spectral"))
+#' pie(rep(1,6),col=sbi$pastel(6,palette="plasma"))
+#' pie(rep(1,20),col=sbi$pastel(20,palette="plasma"))
 #' }
 #' \seealso{\link[sbi:sbi-package]{sbi-package}}
 #' FILE: sbi/R/pastel.R
-sbi$pastel <- function (n,palette="pastel") {
-  if (n > 20 || n < 1) {
-      stop("only between 1 and 20 colors can be given")
-  }
-  if (palette=="pastel") {
-      pcols <- c(
-                 "#FFC5D0", "#FDC8C3", "#F6CBB7", "#EDD0AE", "#E2D4A8", "#D4D8A7", 
-                 "#C5DCAB", "#B6DFB4", "#A8E1BF", "#9EE2CB", "#99E2D8", "#9BE0E5", 
-                 "#A4DDEF", "#B3D9F7", "#C4D5FB", "#D5D0FC", "#E4CBF9", "#F0C7F2", 
-                 "#F9C5E9", "#FEC4DD"
+sbi$pastel <- function (n,palette="pastel",mode=NULL,amount=0.12,...) {
+    adjust_scale <- function(cols, amount = 0.12,
+                             mode = c("darker", "softer")) {
+        mode <- match.arg(mode)
+    
+        if (!is.numeric(amount) || length(amount) != 1L ||
+            amount < 0 || amount > 1) {
+            stop("'amount' must be a single number from 0 to 1.")
+        }
+
+        rgb_vals <- grDevices::col2rgb(cols)
+
+        # Blend toward black to darken, or white to soften
+        target <- if (mode == "darker") c(0, 0, 0) else c(255, 255, 255)
+        adjusted <- rgb_vals * (1 - amount) + target * amount
+        
+        grDevices::rgb(
+                       adjusted[1, ], adjusted[2, ], adjusted[3, ],
+                       maxColorValue = 255
+                       )
+    
+    }
+    if (n > 20 || n < 1) {
+        stop("only between 1 and 20 colors can be given")
+    }
+    if (n < 11) {
+        step= 20 %/% n
+        idx=seq(1,20,by=step)
+        
+    } else {
+        nstep = 20 %/% (20-n)
+        idx=seq(1,20,by=nstep)
+        idx=idx[1:(20-n)]
+        idx=setdiff(1:20,idx)
+        
+    }
+
+    if (palette=="pastel") {
+        pcols <- c(
+                 "#E0ADB6", "#DEB0AB", "#D8B29F", "#D0B79A", "#C7BB93",
+                 "#BABC92", "#AEC298", "#A0C39E", "#93C6A8", "#8BC6B2",
+                 "#87C6BD", "#88C5CA", "#91C2D1", "#9DC0D9", "#ACC0DC",
+                 "#BCB7DD", "#C9B2DB", "#D3AED5", "#DAB0CD", "#E0ADD2"
                  )
-      idx <- seq(1, 20, by = floor(20 / n))
-      return(pcols[idx])
-  } else if (palette == "spectral") {
-      cols=hcl.colors(20,"Spectral")
-      if (n == 3) {
-          return(cols[c(3,10,17)])
-      }
-      if (n == 4) {
-          return(cols[c(3,8,12,17)])
-      } 
-      if (n == 5) {
-          return(cols[c(3,8,10,12,17)])
-      } 
-      if (n == 6) {
-          return(cols[c(3,6,10,12,14,17)])
-      }
-      if (n > 6 & n < 17) {
-          return(hcl.colors(n+2,"Spectral")[2:(n+1)])
-      } else {
-          return(hcl.colors(n+4,"Spectral")[3:(n+2)])
-      }
-  } else {
-      stop("Error: Unknown palette: Known palettes are 'pastel' (default) and 'spectral'!")
-  }
+        cols=pcols[idx][1:n]
+    } else if (palette == "spectral") {
+        pcols=c("#A71B4B", "#BF3745", "#D65033", "#E76A04", "#EF8710", "#F4A231", "#F8BB51",
+               "#FBD172", "#FDE592", "#FEF7B0", "#EFFBB8", "#CAF2B0", "#A0E7AD", "#71D9AE",
+               "#37C8B2", "#00B5B5", "#009FB6", "#0087B3", "#366BAC", "#584B9F")
+        cols=pcols[idx][1:n]
+    } else if (palette == "plasma") {
+        pcols <- c(
+                   "#37339C", "#4B31A4", "#6130AD", "#762DB5", "#8B2DB7",
+                   "#9E37B7", "#AF43B5", "#BF4FB1", "#CC5DA8", "#D76B9A",
+                   "#E17784", "#EB866F", "#F3965E", "#F9A853", "#FDB94A",
+                   "#FECE4E", "#FAE256", "#F3FA48", "#F8FC54", "#FDFFB3"
+                   )
+        cols=pcols[idx][1:n]
+    } else {
+        cols=hcl.colors(n,palette,...)
+    }
+    if (!is.null(mode)) {
+      cols=adjust_scale(cols,amount,mode)
+    }
+    return(cols)
 }
 
 sbi_pastel = sbi$pastel
